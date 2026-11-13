@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import { AuthUser, CurrentUser } from '../../common/decorators';
+import { AuthUser, CurrentUser, Public } from '../../common/decorators';
 import { QuizAttemptDto, UpdateProgressDto } from './progress.dto';
 import { ProgressService } from './progress.service';
 
@@ -13,8 +13,10 @@ export class ProgressController {
     return this.progress.courseProgress(user, id);
   }
 
+  /** Public so guests can play free previews; the service enforces access for everything else. */
+  @Public()
   @Get('lessons/:id/playback')
-  playback(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+  playback(@CurrentUser() user: AuthUser | undefined, @Param('id', ParseUUIDPipe) id: string) {
     return this.progress.playback(user, id);
   }
 

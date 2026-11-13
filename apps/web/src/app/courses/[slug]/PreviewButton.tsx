@@ -9,8 +9,8 @@ import { useAuth } from '@/lib/auth';
 type State = 'loading' | 'ready' | 'signin' | 'error';
 
 /**
- * Plays a preview lesson in a modal dialog without enrolling. Progress is not tracked.
- * Guests currently get a sign in prompt because GET /lessons/:id/playback requires a login.
+ * Plays a preview lesson in a modal dialog without enrolling, for guests too. Progress is not
+ * tracked. The sign in prompt is only a fallback if the API refuses (e.g. course not published).
  */
 export function PreviewButton({ lessonId, slug }: { lessonId: string; slug: string }) {
   const { api } = useAuth();

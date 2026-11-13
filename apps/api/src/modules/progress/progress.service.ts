@@ -6,8 +6,9 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
-import { LessonType, VideoStatus } from '@prisma/client';
+import { CourseStatus, LessonType, VideoStatus } from '@prisma/client';
 import { Queue } from 'bullmq';
 import type Redis from 'ioredis';
 import { AuthUser } from '../../common/decorators';
@@ -33,12 +34,16 @@ export class ProgressService {
     @InjectQueue(QUEUES.certificate) private readonly certQueue: Queue<CertificateJob>,
   ) {}
 
-  /** GET /lessons/:id/playback: access check, then a short-lived URL (or article body / quiz). */
-  async playback(user: AuthUser, lessonId: string) {
+  /**
+   * GET /lessons/:id/playback: access check, then a short-lived URL (or article body / quiz).
+   * Public route: guests may play preview lessons of published courses. Everything else
+   * needs enrollment (or being the course's instructor / an admin).
+   */
+  async playback(user: AuthUser | undefined, lessonId: string) {
     const lesson = await this.prisma.lesson.findUnique({
       where: { id: lessonId },
       include: {
-        section: { select: { courseId: true } },
+        section: { select: { courseId: true, course: { select: { status: true } } } },
         quiz: {
           include: {
             questions: { orderBy: { position: 'asc' }, select: { id: true, prompt: true, options: true } },
@@ -47,12 +52,21 @@ export class ProgressService {
       },
     });
     if (!lesson) throw new NotFoundException();
-    if (!lesson.isPreview && !(await this.enrollment.hasAccess(user, lesson.section.courseId))) {
-      throw new ForbiddenException('Enroll to watch this lesson');
+
+    // Previews of drafts stay private, so an unpublished course isn't leaked through its lessons.
+    const openPreview = lesson.isPreview && lesson.section.course.status === CourseStatus.PUBLISHED;
+    if (!openPreview) {
+      if (!user) throw new UnauthorizedException('Sign in to watch this lesson');
+      if (!(await this.enrollment.hasAccess(user, lesson.section.courseId))) {
+        throw new ForbiddenException('Enroll to watch this lesson');
+      }
     }
-    const progress = await this.prisma.lessonProgress.findUnique({
-      where: { userId_lessonId: { userId: user.id, lessonId } },
-    });
+
+    const progress = user
+      ? await this.prisma.lessonProgress.findUnique({
+          where: { userId_lessonId: { userId: user.id, lessonId } },
+        })
+      : null;
     const base = {
       id: lesson.id,
       type: lesson.type,
