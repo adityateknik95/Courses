@@ -1,5 +1,6 @@
 'use client';
 
+import { CourseCover } from '@/components/CourseCover';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/Skeleton';
@@ -38,7 +39,8 @@ function CertificateCard({ cert }: { cert: Certificate }) {
   };
 
   return (
-    <div className="card">
+    <div className="card certificate">
+      <span className="reward-pill">Certificate</span>
       <h3>{cert.course.title}</h3>
       <span className="muted">
         Issued {new Date(cert.issuedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
@@ -97,18 +99,21 @@ export default function MyCoursesPage() {
         </div>
       ) : (
         <div className="grid">
-          {items.map((e) => (
-            <div key={e.courseId} className="card">
-              <h3><Link href={`/courses/${e.course.slug}`}>{e.course.title}</Link></h3>
-              <span className="muted">{e.course.instructor.name}</span>
-              <progress
-                className="course-progress"
-                max={100}
-                value={e.progressPercent}
-                aria-label={`Course progress, ${e.progressPercent} percent`}
-              />
-              <span className="muted" aria-hidden="true">{e.progressPercent}% complete</span>
-              <Link className="btn" href={`/learn/${e.course.slug}`}>Continue</Link>
+          {items.map((e, i) => (
+            <div key={e.courseId} className="card course-card reveal" style={{ '--i': Math.min(i, 8) } as React.CSSProperties}>
+              <div className="cover-wrap"><CourseCover title={e.course.title} /></div>
+              <div className="card-body">
+                <h3><Link href={`/courses/${e.course.slug}`}>{e.course.title}</Link></h3>
+                <span className="muted">{e.course.instructor.name}</span>
+                <progress
+                  className="course-progress"
+                  max={100}
+                  value={e.progressPercent}
+                  aria-label={`Course progress, ${e.progressPercent} percent`}
+                />
+                <span className="muted" aria-hidden="true">{e.progressPercent}% complete</span>
+                <Link className="btn" href={`/learn/${e.course.slug}`}>Continue</Link>
+              </div>
             </div>
           ))}
         </div>

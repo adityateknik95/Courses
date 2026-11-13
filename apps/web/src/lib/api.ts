@@ -35,6 +35,13 @@ export function withNext(path: string, next: string | null | undefined) {
   return safe ? `${path}?next=${encodeURIComponent(safe)}` : path;
 }
 
+const LEVEL_LABELS: Record<string, string> = {
+  BEGINNER: 'Beginner',
+  INTERMEDIATE: 'Intermediate',
+  ADVANCED: 'Advanced',
+};
+export const levelLabel = (level: string) => LEVEL_LABELS[level] ?? level;
+
 export function formatPrice(paise: number, currency = 'INR') {
   if (paise === 0) return 'Free';
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(paise / 100);

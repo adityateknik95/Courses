@@ -1,30 +1,58 @@
 :root {
-  --bg: #f7f8fa;
+  --bg: #f6f5ff;
   --surface: #ffffff;
-  --text: #16181d;
-  --muted: #5d6470;
-  --border: #e3e6eb;
-  --accent: #2f5bea;
+  --text: #1b1b2f;
+  --muted: #5b5b78;
+  --border: #e4e1f5;
+  --accent: #6c47ff;
   --accent-text: #ffffff;
-  --danger: #c62828;
-  --success: #1b7a3a;
-  --focus: #2f5bea;
-  --radius: 10px;
+  --accent-soft: #e9e3ff;
+  --accent-soft-text: #3b22b8;
+  /* Contrast fix: #2ee6a6 was 1.30:1 against the --accent-soft progress track (needs 3:1).
+     Same hue, darker: 3.06:1. */
+  --mint: #129567;
+  --reward: #ff8a5b;
+  --reward-soft: #ffe4d6;
+  --reward-soft-text: #7a2e0b;
+  --danger: #c2255c;
+  --success: #0b7a55;
+  --focus: #6c47ff;
+  --radius: 14px;
+  --shadow: 0 8px 24px rgb(108 71 255 / 0.12);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Added. --border (1.28:1) is too faint to outline form fields; these keep 3:1 on --bg and --surface. */
+  --field-border: #9083d6;
+  /* Added. Marks drawn on top of --mint (3.80:1). */
+  --mint-text: #ffffff;
+  /* Added. Dialog backdrop and video letterbox. */
+  --scrim: rgb(27 27 47 / 0.55);
+  --media-bg: #0f0e1a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1115;
-    --surface: #171a20;
-    --text: #e8eaee;
-    --muted: #9aa2ae;
-    --border: #2a2f38;
-    --accent: #6c8cff;
-    --accent-text: #0f1115;
+    --bg: #0f0e1a;
+    --surface: #1a1830;
+    --text: #f1efff;
+    --muted: #a9a6c8;
+    --border: #2e2a4f;
+    --accent: #a18bff;
+    --accent-text: #120b33;
+    --accent-soft: #2e2a4f;
+    --accent-soft-text: #cfc4ff;
+    --mint: #5cf2bd;
+    --reward: #ff9e78;
+    --reward-soft: #3a2a2a;
+    --reward-soft-text: #ffb89c;
     /* Lighter than the light theme values so they keep 4.5:1 on the dark surface. */
-    --danger: #ff6b6b;
-    --success: #4cc38a;
-    --focus: #9db3ff;
+    --danger: #ff6b9a;
+    --success: #5cf2bd;
+    --focus: #c4b5ff;
+    --shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+    --field-border: #655da9;
+    --mint-text: #0b3d2e;
+    --scrim: rgb(0 0 0 / 0.7);
   }
 }
 
@@ -36,6 +64,8 @@ body {
   color: var(--text);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
+  background-image: radial-gradient(60rem 30rem at 85% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+  background-repeat: no-repeat;
 }
 
 a { color: var(--accent); text-decoration: none; }
@@ -61,6 +91,7 @@ a:hover { text-decoration: underline; }
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   padding: 16px; display: flex; flex-direction: column; gap: 6px;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
 }
 .card h3 { margin: 0; font-size: 1.05rem; }
 .card a { color: inherit; }
@@ -83,7 +114,7 @@ a.btn:hover { text-decoration: none; }
 form.stack, .stack { display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
 input, select, textarea {
   font: inherit; padding: 10px 12px; border-radius: 8px; min-height: 44px;
-  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  border: 1px solid var(--field-border); background: var(--surface); color: var(--text);
 }
 input[type='checkbox'], input[type='radio'] { min-height: 0; width: 20px; height: 20px; accent-color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
@@ -157,7 +188,7 @@ form.stack p a { display: inline-flex; align-items: center; min-height: 44px; }
   width: min(800px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 20px;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
 }
-.dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.dialog::backdrop { background: var(--scrim); }
 .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .dialog-header h2 { margin: 0; font-size: 1.2rem; }
 
@@ -183,7 +214,7 @@ form.stack p a { display: inline-flex; align-items: center; min-height: 44px; }
 .lesson-title { margin-top: 0; }
 .lesson-title:focus { outline: none; }
 .lesson-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.player video { width: 100%; border-radius: var(--radius); background: #000; }
+.player video { width: 100%; border-radius: var(--radius); background: var(--media-bg); }
 .article { white-space: pre-wrap; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
 .quiz { max-width: 640px; }
 .question { margin: 0; }
@@ -222,3 +253,87 @@ form.stack p a { display: inline-flex; align-items: center; min-height: 44px; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Student friendly layer: imagery, motion, polish. */
+.nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(8px); }
+/* Violet only: the old mint end was 1.6:1 on the nav, and mint is reserved for progress. */
+.nav .brand {
+  background: linear-gradient(90deg, var(--accent), var(--accent-soft-text)); -webkit-background-clip: text; background-clip: text;
+  color: transparent; font-size: 1.15rem; letter-spacing: -0.01em;
+}
+.nav a:not(.brand) { transition: color 0.2s var(--ease); }
+
+.btn { transition: transform 0.15s var(--ease), box-shadow 0.2s var(--ease), filter 0.2s var(--ease); }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow); filter: brightness(1.05); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.btn { border-radius: 10px; }
+
+.page-enter { animation: page-in 0.45s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.hero {
+  position: relative; overflow: hidden; display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 24px;
+  margin: 8px 0 32px; padding: 40px; border-radius: 24px;
+  /* --accent-text passes on both gradient stops in both modes (light 5.27 and 9.97:1, dark 6.82 and 11.59:1). */
+  color: var(--accent-text);
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft-text) 100%);
+}
+.hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
+.hero p { margin: 0 0 20px; font-size: 1.1rem; max-width: 34ch; color: var(--accent-text); }
+.hero .btn { background: var(--surface); color: var(--accent-soft-text); }
+.hero .btn.secondary { background: transparent; color: var(--accent-text); border: 1.5px solid var(--accent-text); }
+.hero-art { width: 100%; height: auto; max-height: 280px; animation: float 6s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; }
+/* A white tint dropped the chip text to 3.9:1; a deeper violet tint keeps it above 7:1. */
+.chips li { padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--accent-soft-text) 45%, transparent); font-size: 0.9rem; }
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; padding: 28px 20px; }
+  .hero-art { max-height: 180px; }
+}
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 32px; }
+.stat { padding: 14px 16px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-soft-text); }
+.stat strong { display: block; font-size: 1.4rem; }
+/* Peach is for rewards only, so it goes on the certificate stat. */
+.stat.reward { background: var(--reward-soft); color: var(--reward-soft-text); }
+
+.course-card { padding: 0; overflow: hidden; gap: 0; }
+.course-card .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.course-card:hover, .course-card:focus-within { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--accent); }
+.course-card .cover { transition: transform 0.5s var(--ease); }
+.course-card:hover .cover { transform: scale(1.05); }
+.cover-wrap { overflow: hidden; aspect-ratio: 16 / 9; }
+.cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-hero { border-radius: var(--radius); overflow: hidden; aspect-ratio: 21 / 8; margin: 0 0 20px; }
+/* Price and level tags: violet pills. */
+.price, .pill {
+  display: inline-flex; align-items: center; width: fit-content; padding: 2px 10px; border-radius: 999px;
+  color: var(--accent-soft-text); background: var(--accent-soft); font-weight: 600;
+}
+.pill { font-size: 0.85rem; }
+.tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0; }
+.tags p { margin: 0; }
+
+/* Certificates are rewards: peach accent, used only here and on the certificate stat. */
+.certificate { border-top: 4px solid var(--reward); }
+.reward-pill {
+  display: inline-flex; align-items: center; width: fit-content; padding: 2px 10px; border-radius: 999px;
+  background: var(--reward-soft); color: var(--reward-soft-text); font-size: 0.85rem; font-weight: 600;
+}
+
+.grid > .reveal { animation: page-in 0.5s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+.empty { display: grid; justify-items: center; gap: 8px; padding: 40px 16px; text-align: center; border: 1px dashed var(--border); border-radius: var(--radius); }
+.empty svg { width: 120px; height: auto; }
+
+progress.course-progress { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+progress.course-progress::-webkit-progress-bar { background: var(--accent-soft); border-radius: 999px; }
+progress.course-progress::-webkit-progress-value { background: linear-gradient(90deg, var(--accent), var(--mint)); border-radius: 999px; transition: width 0.6s var(--ease); }
+progress.course-progress::-moz-progress-bar { background: linear-gradient(90deg, var(--accent), var(--mint)); border-radius: 999px; }
+
+.lesson-list button { transition: background 0.2s var(--ease), padding-left 0.2s var(--ease); }
+.lesson-list button:hover { padding-left: 12px; }
+.completion { animation: pop 0.5s var(--ease) both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+.dialog[open] { animation: pop 0.3s var(--ease) both; }

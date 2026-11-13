@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { CourseDetail, formatPrice, serverGet } from '@/lib/api';
+import { CourseDetail, formatPrice, levelLabel, serverGet } from '@/lib/api';
+import { CourseCover } from '@/components/CourseCover';
 import { EnrollButton } from './EnrollButton';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -20,13 +21,19 @@ export default async function CoursePage({ params }: Props) {
 
   return (
     <article>
+      <div className="cover-hero">
+        <CourseCover title={course.title} thumbnailUrl={course.thumbnailUrl} />
+      </div>
       <p className="muted">{course.category?.name}</p>
       <h1 style={{ marginTop: 0 }}>{course.title}</h1>
       <p className="muted">
-        By {course.instructor.name} · {course.level.toLowerCase()} · {lessonCount} lessons
+        By {course.instructor.name} · {lessonCount} lessons
         {course.ratingCount > 0 && ` · ★ ${course.ratingAvg.toFixed(1)} (${course.ratingCount})`}
       </p>
-      <p className="price" style={{ fontSize: '1.4rem' }}>{formatPrice(course.pricePaise, course.currency)}</p>
+      <div className="tags">
+        <span className="pill">{levelLabel(course.level)}</span>
+        <p className="price" style={{ fontSize: '1.4rem' }}>{formatPrice(course.pricePaise, course.currency)}</p>
+      </div>
       <EnrollButton
         courseId={course.id}
         slug={course.slug}
