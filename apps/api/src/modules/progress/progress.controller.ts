@@ -8,6 +8,11 @@ import { ProgressService } from './progress.service';
 export class ProgressController {
   constructor(private readonly progress: ProgressService) {}
 
+  @Get('courses/:id/progress')
+  courseProgress(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.progress.courseProgress(user, id);
+  }
+
   @Get('lessons/:id/playback')
   playback(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.progress.playback(user, id);

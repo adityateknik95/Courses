@@ -2,7 +2,7 @@
 
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CourseDetail, LessonSummary } from '@/lib/api';
+import type { CourseDetail, CourseProgress, LessonSummary } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 interface Playback {
@@ -30,10 +30,14 @@ export default function LearnPage() {
   useEffect(() => {
     if (!ready || !user) return;
     api<CourseDetail>(`/courses/${slug}`)
-      .then((c) => {
+      .then(async (c) => {
         setCourse(c);
-        const first = c.sections[0]?.lessons[0];
-        if (first) open(first);
+        // Resume at the first lesson that isn't completed yet.
+        const progress = await api<CourseProgress>(`/courses/${c.id}/progress`).catch(() => null);
+        const done = new Set(progress?.lessons.filter((l) => l.completed).map((l) => l.lessonId));
+        const all = c.sections.flatMap((s) => s.lessons);
+        const target = all.find((l) => !done.has(l.id)) ?? all[0];
+        if (target) open(target);
       })
       .catch((e) => setError(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps

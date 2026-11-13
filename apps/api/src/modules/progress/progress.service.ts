@@ -74,6 +74,24 @@ export class ProgressService {
     return { ...base, videoStatus: lesson.videoStatus, url, hls: this.video.enabled };
   }
 
+  /** Per-lesson state for one course, so the player can resume and tick completed lessons. */
+  async courseProgress(user: AuthUser, courseId: string) {
+    if (!(await this.enrollment.hasAccess(user, courseId))) {
+      throw new ForbiddenException('Enroll to access this course');
+    }
+    const rows = await this.prisma.lessonProgress.findMany({
+      where: { userId: user.id, lesson: { section: { courseId } } },
+      select: { lessonId: true, completedAt: true, lastPositionSec: true },
+    });
+    return {
+      lessons: rows.map((r) => ({
+        lessonId: r.lessonId,
+        completed: !!r.completedAt,
+        lastPositionSec: r.lastPositionSec,
+      })),
+    };
+  }
+
   /**
    * Heartbeat every 15-30s from the player. Positions are buffered in a Redis hash and
    * flushed in batches by the worker. Completion is written straight to Postgres so it is

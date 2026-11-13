@@ -54,6 +54,10 @@ export interface CourseDetail extends CourseCard {
   sections: { id: string; title: string; position: number; lessons: LessonSummary[] }[];
 }
 
+export interface CourseProgress {
+  lessons: { lessonId: string; completed: boolean; lastPositionSec: number }[];
+}
+
 export interface Paged<T> {
   items: T[];
   total: number;

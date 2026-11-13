@@ -41,10 +41,16 @@ export default function MyCoursesPage() {
         <div className="grid">
           {items.map((e) => (
             <div key={e.courseId} className="card">
-              <h3><Link href={`/learn/${e.course.slug}`}>{e.course.title}</Link></h3>
+              <h3><Link href={`/courses/${e.course.slug}`}>{e.course.title}</Link></h3>
               <span className="muted">{e.course.instructor.name}</span>
-              <progress max={100} value={e.progressPercent} style={{ width: '100%' }} />
-              <span className="muted">{e.progressPercent}% complete</span>
+              <progress
+                className="course-progress"
+                max={100}
+                value={e.progressPercent}
+                aria-label={`Course progress, ${e.progressPercent} percent`}
+              />
+              <span className="muted" aria-hidden="true">{e.progressPercent}% complete</span>
+              <Link className="btn" href={`/learn/${e.course.slug}`}>Continue</Link>
             </div>
           ))}
         </div>
