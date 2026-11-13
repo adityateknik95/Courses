@@ -1,0 +1,352 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  LEARNER
+  INSTRUCTOR
+  ADMIN
+}
+
+enum CourseStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum CourseLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum LessonType {
+  VIDEO
+  ARTICLE
+  QUIZ
+}
+
+enum VideoStatus {
+  NONE
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  CREATED
+  CAPTURED
+  FAILED
+  REFUNDED
+}
+
+enum EnrollmentSource {
+  PURCHASE
+  FREE
+  ADMIN_GRANT
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  name          String
+  passwordHash  String
+  role          Role     @default(LEARNER)
+  emailVerified Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  instructorProfile InstructorProfile?
+  refreshTokens     RefreshToken[]
+  courses           Course[]           @relation("InstructorCourses")
+  enrollments       Enrollment[]
+  orders            Order[]
+  progress          LessonProgress[]
+  reviews           Review[]
+  certificates      Certificate[]
+  notifications     Notification[]
+  quizAttempts      QuizAttempt[]
+}
+
+// Hashed refresh tokens so sessions can be revoked (logout, password change).
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model InstructorProfile {
+  userId           String   @id
+  bio              String?
+  payoutDetailsRef String?
+  revenueShareBps  Int      @default(7000) // 70.00% to instructor
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payouts          Payout[]
+}
+
+model Category {
+  id       String     @id @default(uuid())
+  name     String
+  slug     String     @unique
+  parentId String?
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  courses  Course[]
+}
+
+model Course {
+  id           String       @id @default(uuid())
+  instructorId String
+  categoryId   String?
+  title        String
+  slug         String       @unique
+  description  String       @default("")
+  pricePaise   Int          @default(0) // integer minor units; 0 = free
+  currency     String       @default("INR")
+  level        CourseLevel  @default(BEGINNER)
+  language     String       @default("en")
+  status       CourseStatus @default(DRAFT)
+  thumbnailUrl String?
+  ratingAvg    Float        @default(0)
+  ratingCount  Int          @default(0)
+  publishedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  instructor   User          @relation("InstructorCourses", fields: [instructorId], references: [id])
+  category     Category?     @relation(fields: [categoryId], references: [id])
+  sections     Section[]
+  enrollments  Enrollment[]
+  orderItems   OrderItem[]
+  reviews      Review[]
+  certificates Certificate[]
+
+  @@index([status, categoryId])
+  @@index([instructorId])
+}
+
+model Section {
+  id       String   @id @default(uuid())
+  courseId String
+  title    String
+  position Int
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons  Lesson[]
+
+  @@unique([courseId, position])
+}
+
+model Lesson {
+  id           String           @id @default(uuid())
+  sectionId    String
+  type         LessonType       @default(VIDEO)
+  title        String
+  position     Int
+  body         String? // ARTICLE lessons
+  uploadKey    String? // S3 key of the raw upload
+  videoAssetId String? // video provider asset id
+  playbackId   String? // video provider playback id
+  videoStatus  VideoStatus      @default(NONE)
+  durationSec  Int              @default(0)
+  isPreview    Boolean          @default(false)
+  section      Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  progress     LessonProgress[]
+  quiz         Quiz?
+
+  @@unique([sectionId, position])
+}
+
+model Quiz {
+  id        String        @id @default(uuid())
+  lessonId  String        @unique
+  passScore Int           @default(70)
+  lesson    Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts  QuizAttempt[]
+}
+
+model Question {
+  id          String @id @default(uuid())
+  quizId      String
+  prompt      String
+  options     Json // string[]
+  answerIndex Int
+  position    Int
+  quiz        Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@unique([quizId, position])
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  quizId    String
+  userId    String
+  answers   Json
+  score     Int
+  createdAt DateTime @default(now())
+  quiz      Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, quizId])
+}
+
+model Enrollment {
+  id         String           @id @default(uuid())
+  userId     String
+  courseId   String
+  source     EnrollmentSource
+  orderId    String?
+  enrolledAt DateTime         @default(now())
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course           @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Coupon {
+  id             String    @id @default(uuid())
+  code           String    @unique
+  percentOff     Int?
+  amountOffPaise Int?
+  expiresAt      DateTime?
+  maxUses        Int?
+  usedCount      Int       @default(0)
+  orders         Order[]
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  userId          String
+  totalPaise      Int
+  currency        String      @default("INR")
+  status          OrderStatus @default(PENDING)
+  couponId        String?
+  providerOrderId String?     @unique // Razorpay order id
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  user            User        @relation(fields: [userId], references: [id])
+  coupon          Coupon?     @relation(fields: [couponId], references: [id])
+  items           OrderItem[]
+  payments        Payment[]
+
+  @@index([userId])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id         String             @id @default(uuid())
+  orderId    String
+  courseId   String
+  pricePaise Int
+  order      Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  course     Course             @relation(fields: [courseId], references: [id])
+  earning    InstructorEarning?
+
+  @@unique([orderId, courseId])
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  orderId           String
+  providerPaymentId String        @unique // makes duplicate webhooks a no-op
+  status            PaymentStatus
+  amountPaise       Int
+  rawWebhook        Json
+  createdAt         DateTime      @default(now())
+  order             Order         @relation(fields: [orderId], references: [id])
+}
+
+// Ledger of what each instructor earned per sale; grouped into payouts.
+model InstructorEarning {
+  id           String    @id @default(uuid())
+  instructorId String
+  orderItemId  String    @unique
+  amountPaise  Int
+  payoutId     String?
+  createdAt    DateTime  @default(now())
+  orderItem    OrderItem @relation(fields: [orderItemId], references: [id])
+  payout       Payout?   @relation(fields: [payoutId], references: [id])
+
+  @@index([instructorId, payoutId])
+}
+
+model Payout {
+  id           String              @id @default(uuid())
+  instructorId String
+  amountPaise  Int
+  status       String              @default("PENDING")
+  createdAt    DateTime            @default(now())
+  instructor   InstructorProfile   @relation(fields: [instructorId], references: [userId])
+  earnings     InstructorEarning[]
+}
+
+model LessonProgress {
+  userId          String
+  lessonId        String
+  lastPositionSec Int       @default(0)
+  completedAt     DateTime?
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson          Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  userId    String
+  courseId  String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+}
+
+model Certificate {
+  id         String   @id @default(uuid())
+  userId     String
+  courseId   String
+  verifyCode String   @unique
+  fileUrl    String?
+  issuedAt   DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course     Course   @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  type      String
+  payload   Json
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
