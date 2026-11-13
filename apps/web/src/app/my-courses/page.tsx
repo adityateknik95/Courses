@@ -15,7 +15,47 @@ interface Enrollment {
 interface Certificate {
   id: string;
   verifyCode: string;
-  course: { title: string };
+  issuedAt: string;
+  fileUrl: string | null;
+  course: { title: string; slug: string };
+}
+
+function CertificateCard({ cert }: { cert: Certificate }) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const verifyPath = `/verify/${cert.verifyCode}`;
+
+  const copy = async () => {
+    const url = `${window.location.origin}${verifyPath}`;
+    setCopyError(null);
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus('Link copied');
+      setTimeout(() => setCopyStatus(''), 3000);
+    } catch {
+      setCopyError(`Could not copy automatically. The link is ${url}`);
+    }
+  };
+
+  return (
+    <div className="card">
+      <h3>{cert.course.title}</h3>
+      <span className="muted">
+        Issued {new Date(cert.issuedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+      </span>
+      <div className="actions">
+        <Link className="btn" href={verifyPath}>View</Link>
+        {cert.fileUrl && (
+          <a className="btn secondary" href={cert.fileUrl} download>Download PDF</a>
+        )}
+        <button type="button" className="btn secondary" onClick={copy}>
+          Copy link
+        </button>
+      </div>
+      <p role="status" className="done">{copyStatus}</p>
+      {copyError && <p role="alert" className="error">{copyError}</p>}
+    </div>
+  );
 }
 
 export default function MyCoursesPage() {
@@ -74,16 +114,14 @@ export default function MyCoursesPage() {
         </div>
       )}
       {certs.length > 0 && (
-        <>
-          <h2>Certificates</h2>
-          <ul>
+        <section id="certificates" aria-labelledby="certificates-title" style={{ marginTop: 32 }}>
+          <h2 id="certificates-title">Certificates</h2>
+          <div className="grid">
             {certs.map((c) => (
-              <li key={c.id}>
-                {c.course.title}: <Link href={`/verify/${c.verifyCode}`}>{c.verifyCode}</Link>
-              </li>
+              <CertificateCard key={c.id} cert={c} />
             ))}
-          </ul>
-        </>
+          </div>
+        </section>
       )}
     </>
   );

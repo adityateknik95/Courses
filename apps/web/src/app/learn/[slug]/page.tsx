@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CompletionPanel } from '@/components/CompletionPanel';
 import { LessonContent, Playback } from '@/components/LessonContent';
 import { Skeleton } from '@/components/Skeleton';
 import { ApiError, CourseDetail, CourseProgress, withNext } from '@/lib/api';
@@ -155,6 +156,7 @@ export default function LearnPage() {
   const next = index >= 0 ? lessons[index + 1] : undefined;
   const firstUnfinished = lessons.find((l) => !completed.has(l.id));
   const nextTarget = next ?? firstUnfinished;
+  const allDone = lessons.length > 0 && doneCount === lessons.length;
 
   return (
     <div className="learn">
@@ -230,7 +232,10 @@ export default function LearnPage() {
                 onComplete={() => markComplete(lesson.id)}
               />
               {isDone && <p className="done">✓ Completed</p>}
-              {isDone && nextTarget && (
+              {isDone && allDone && (
+                <CompletionPanel courseId={course.id} autoFocus={justCompleted === lesson.id} />
+              )}
+              {isDone && !allDone && nextTarget && (
                 <NextLesson
                   label={next ? 'Next lesson' : 'Next unfinished lesson'}
                   title={nextTarget.title}

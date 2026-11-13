@@ -143,6 +143,11 @@ form.stack p a { display: inline-flex; align-items: center; min-height: 44px; }
 .question.is-wrong { border-color: var(--danger); border-width: 2px; }
 .question p { margin: 4px 0 0; font-weight: 600; }
 .done { color: var(--success); font-weight: 600; }
+.completion { margin-top: 20px; padding: 20px; gap: 10px; border-color: var(--success); border-width: 2px; }
+.completion h2 { margin: 0; }
+.completion h2:focus { outline: none; }
+.completion h2:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.completion p { margin: 0; }
 .next-step {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border);
