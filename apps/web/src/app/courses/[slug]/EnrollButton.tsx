@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
+import { PreviewButton } from './PreviewButton';
 
 declare global {
   interface Window {
@@ -29,12 +30,19 @@ interface OrderResponse {
   keyId: string;
 }
 
-export function EnrollButton(props: { courseId: string; slug: string; pricePaise: number; title: string }) {
+export function EnrollButton(props: {
+  courseId: string;
+  slug: string;
+  pricePaise: number;
+  title: string;
+  previewLessonId?: string;
+}) {
   const { user, ready, api } = useAuth();
   const router = useRouter();
   const [enrolled, setEnrolled] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [coupon, setCoupon] = useState('');
 
   // The course page is cached/public, so check enrollment on the client.
@@ -51,7 +59,8 @@ export function EnrollButton(props: { courseId: string; slug: string; pricePaise
   const start = async () => {
     if (!user) return router.push(`/login?next=/courses/${props.slug}`);
     setBusy(true);
-    setMessage(null);
+    setStatus(null);
+    setError(null);
     try {
       if (props.pricePaise === 0) {
         await api(`/courses/${props.courseId}/enroll`, { method: 'POST' });
@@ -76,32 +85,39 @@ export function EnrollButton(props: { courseId: string; slug: string; pricePaise
         modal: { ondismiss: () => setBusy(false) },
       }).open();
     } catch (e) {
-      setMessage((e as Error).message);
+      setError((e as Error).message);
       setBusy(false);
     }
   };
 
   const waitForPaid = async (orderId: string) => {
-    setMessage('Confirming payment…');
+    setStatus('Confirming payment');
     for (let i = 0; i < 20; i++) {
       const o = await api<{ status: string }>(`/orders/${orderId}`);
       if (o.status === 'PAID') return router.push(`/learn/${props.slug}`);
       if (o.status === 'FAILED') break;
       await new Promise((r) => setTimeout(r, 1500));
     }
-    setMessage('Payment is still processing. It will appear in My learning shortly.');
+    setStatus('Payment is still processing. It will appear in My learning shortly.');
     setBusy(false);
   };
 
   return (
     <div className="stack">
       {props.pricePaise > 0 && (
-        <input placeholder="Coupon code" value={coupon} onChange={(e) => setCoupon(e.target.value)} />
+        <label className="field">
+          Coupon code (optional)
+          <input value={coupon} onChange={(e) => setCoupon(e.target.value)} autoComplete="off" />
+        </label>
       )}
-      <button className="btn" disabled={busy} onClick={start}>
-        {props.pricePaise === 0 ? 'Enroll for free' : 'Buy now'}
-      </button>
-      {message && <p className="muted">{message}</p>}
+      <div className="actions">
+        <button className="btn" disabled={busy} onClick={start}>
+          {props.pricePaise === 0 ? 'Enroll for free' : 'Buy now'}
+        </button>
+        {props.previewLessonId && <PreviewButton lessonId={props.previewLessonId} slug={props.slug} />}
+      </div>
+      <p role="status" className="muted">{status}</p>
+      {error && <p role="alert" className="error">{error}</p>}
     </div>
   );
 }

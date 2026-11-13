@@ -16,6 +16,7 @@ export default async function CoursePage({ params }: Props) {
   const course = await serverGet<CourseDetail>(`/courses/${(await params).slug}`);
   if (!course) notFound();
   const lessonCount = course.sections.reduce((n, s) => n + s.lessons.length, 0);
+  const previewLesson = course.sections.flatMap((s) => s.lessons).find((l) => l.isPreview);
 
   return (
     <article>
@@ -26,7 +27,13 @@ export default async function CoursePage({ params }: Props) {
         {course.ratingCount > 0 && ` · ★ ${course.ratingAvg.toFixed(1)} (${course.ratingCount})`}
       </p>
       <p className="price" style={{ fontSize: '1.4rem' }}>{formatPrice(course.pricePaise, course.currency)}</p>
-      <EnrollButton courseId={course.id} slug={course.slug} pricePaise={course.pricePaise} title={course.title} />
+      <EnrollButton
+        courseId={course.id}
+        slug={course.slug}
+        pricePaise={course.pricePaise}
+        title={course.title}
+        previewLessonId={previewLesson?.id}
+      />
 
       <h2>About this course</h2>
       <p style={{ whiteSpace: 'pre-wrap' }}>{course.description}</p>
