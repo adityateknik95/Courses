@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { safeNext, withNext } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 function LoginForm() {
   const { login } = useAuth();
   const router = useRouter();
-  const next = useSearchParams().get('next') ?? '/my-courses';
+  const rawNext = useSearchParams().get('next');
+  const next = safeNext(rawNext, '/my-courses');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,7 +21,7 @@ function LoginForm() {
     setError(null);
     try {
       await login(String(f.get('email')), String(f.get('password')));
-      router.push(next.startsWith('/') ? next : '/');
+      router.push(next);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -28,13 +30,19 @@ function LoginForm() {
 
   return (
     <form className="stack" onSubmit={submit}>
-      <h1>Log in</h1>
-      <input name="email" type="email" placeholder="Email" required autoComplete="email" />
-      <input name="password" type="password" placeholder="Password" required autoComplete="current-password" />
-      {error && <p className="error">{error}</p>}
-      <button className="btn" disabled={busy}>Log in</button>
+      <h1>Sign in</h1>
+      <label className="field">
+        Email
+        <input name="email" type="email" required autoComplete="email" />
+      </label>
+      <label className="field">
+        Password
+        <input name="password" type="password" required autoComplete="current-password" />
+      </label>
+      {error && <p role="alert" className="error">{error}</p>}
+      <button className="btn" disabled={busy}>Sign in</button>
       <p className="muted">
-        New here? <Link href="/register">Create an account</Link>
+        New here? <Link href={withNext('/register', rawNext)}>Create account</Link>
       </p>
     </form>
   );

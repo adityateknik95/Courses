@@ -17,6 +17,24 @@ export async function serverGet<T>(path: string, revalidate = 60): Promise<T | n
   return res.json() as Promise<T>;
 }
 
+/**
+ * Validates a post-login redirect so it can only point inside this site.
+ * Rejects "//host" and "/\host" (both treated as other origins by browsers) and any control
+ * character or backslash, since browsers strip tabs/newlines and "/\t/host" becomes "//host".
+ */
+export function safeNext(raw: string | null | undefined, fallback = '/'): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || /[\u0000-\u001f\\]/.test(raw)) {
+    return fallback;
+  }
+  return raw;
+}
+
+/** Appends ?next= to an auth page link only when there is a valid next. */
+export function withNext(path: string, next: string | null | undefined) {
+  const safe = safeNext(next, '');
+  return safe ? `${path}?next=${encodeURIComponent(safe)}` : path;
+}
+
 export function formatPrice(paise: number, currency = 'INR') {
   if (paise === 0) return 'Free';
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(paise / 100);
