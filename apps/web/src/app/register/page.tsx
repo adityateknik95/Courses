@@ -45,9 +45,11 @@ function RegisterForm() {
         Email
         <input name="email" type="email" required autoComplete="email" />
       </label>
-      <label className="field">
-        Password
+      {/* Hint sits outside the label so it describes the field instead of becoming its name. */}
+      <div className="field">
+        <label htmlFor="password">Password</label>
         <input
+          id="password"
           name="password"
           type="password"
           minLength={8}
@@ -55,8 +57,8 @@ function RegisterForm() {
           autoComplete="new-password"
           aria-describedby="password-hint"
         />
-        <span id="password-hint" className="muted">At least 8 characters</span>
-      </label>
+        <span id="password-hint" className="muted hint">At least 8 characters</span>
+      </div>
       <label className="check">
         <input name="asInstructor" type="checkbox" /> I want to teach
       </label>

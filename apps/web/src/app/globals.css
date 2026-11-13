@@ -49,6 +49,11 @@ a:hover { text-decoration: underline; }
 }
 .nav .brand { font-weight: 700; color: var(--text); margin-right: auto; }
 .nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+.nav a, .nav button { white-space: nowrap; }
+@media (max-width: 480px) {
+  .nav { gap: 10px; flex-wrap: wrap; }
+  .nav .brand { flex-basis: 100%; }
+}
 .card h3 a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -82,7 +87,7 @@ input, select, textarea {
 }
 input[type='checkbox'], input[type='radio'] { min-height: 0; width: 20px; height: 20px; accent-color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
-.field input, .field select, .field textarea { font-weight: 400; }
+.field input, .field select, .field textarea, .field .hint { font-weight: 400; }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 .error { color: var(--danger); }
 .sr-only {
@@ -186,6 +191,11 @@ form.stack p a { display: inline-flex; align-items: center; min-height: 44px; }
 .question.is-correct { border-color: var(--success); }
 .question.is-wrong { border-color: var(--danger); border-width: 2px; }
 .question p { margin: 4px 0 0; font-weight: 600; }
+.question .chosen { font-weight: 600; }
+.your-answer {
+  font-size: 0.8rem; font-weight: 600; padding: 1px 8px;
+  border: 1px solid var(--text); border-radius: 999px; color: var(--text);
+}
 .done { color: var(--success); font-weight: 600; }
 .completion { margin-top: 20px; padding: 20px; gap: 10px; border-color: var(--success); border-width: 2px; }
 .completion h2 { margin: 0; }

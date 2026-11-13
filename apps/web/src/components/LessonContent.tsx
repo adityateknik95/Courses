@@ -186,18 +186,23 @@ function QuizLesson({ lesson, completed, onComplete, track = true }: LessonProps
               <br />
               {q.prompt}
             </legend>
-            {q.options.map((opt, oi) => (
-              <label key={oi} className="check">
-                <input
-                  ref={qi === 0 && oi === 0 ? firstOption : undefined}
-                  type="radio"
-                  name={q.id}
-                  checked={answers[qi] === oi}
-                  onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
-                />
-                {opt}
-              </label>
-            ))}
+            {q.options.map((opt, oi) => {
+              // Disabled radios look the same checked or not, so mark the chosen one in text.
+              const chosen = !!result && answers[qi] === oi;
+              return (
+                <label key={oi} className={`check${chosen ? ' chosen' : ''}`}>
+                  <input
+                    ref={qi === 0 && oi === 0 ? firstOption : undefined}
+                    type="radio"
+                    name={q.id}
+                    checked={answers[qi] === oi}
+                    onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
+                  />
+                  {opt}
+                  {chosen && <span className="your-answer">Your answer</span>}
+                </label>
+              );
+            })}
             {o && (
               <p className={o.correct ? 'done' : 'error'}>
                 <span aria-hidden="true">{o.correct ? '✓ ' : '✗ '}</span>

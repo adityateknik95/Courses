@@ -28,6 +28,8 @@ interface Category {
 
 type Api = ReturnType<typeof useAuth>['api'];
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 export default function EditCoursePage() {
   const { id } = useParams<{ id: string }>();
   const { user, ready, api } = useAuth();
@@ -202,14 +204,21 @@ function DetailsStep(props: {
         Course title
         <input name="title" defaultValue={course.title} minLength={3} maxLength={150} required />
       </label>
-      <label className="field">
-        Description
-        <textarea name="description" rows={6} defaultValue={course.description} aria-describedby="desc-hint" />
-        <span id="desc-hint" className="muted">What will learners be able to do after this course?</span>
-      </label>
-      <label className="field">
-        Price in rupees
+      <div className="field">
+        <label htmlFor="description">Description</label>
+        <textarea
+          id="description"
+          name="description"
+          rows={6}
+          defaultValue={course.description}
+          aria-describedby="desc-hint"
+        />
+        <span id="desc-hint" className="muted hint">What will learners be able to do after this course?</span>
+      </div>
+      <div className="field">
+        <label htmlFor="price">Price in rupees</label>
         <input
+          id="price"
           name="price"
           type="number"
           min={0}
@@ -217,8 +226,8 @@ function DetailsStep(props: {
           defaultValue={course.pricePaise / 100}
           aria-describedby="price-hint"
         />
-        <span id="price-hint" className="muted">Enter 0 for a free course.</span>
-      </label>
+        <span id="price-hint" className="muted hint">Enter 0 for a free course.</span>
+      </div>
       <label className="field">
         Level
         <select name="level" defaultValue={course.level}>
@@ -463,7 +472,7 @@ function ReviewStep(props: {
         <dd>{LEVELS.find((l) => l.value === course.level)?.label}</dd>
         <dt>Curriculum</dt>
         <dd>
-          {course.sections.length} sections, {lessonCount} lessons
+          {plural(course.sections.length, 'section')}, {plural(lessonCount, 'lesson')}
         </dd>
       </dl>
 
