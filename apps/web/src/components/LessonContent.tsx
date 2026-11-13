@@ -122,18 +122,30 @@ function ArticleLesson({ lesson, completed, onComplete, track = true }: LessonPr
   );
 }
 
-function QuizLesson({ lesson, onComplete, track = true }: LessonProps) {
+interface QuizResult {
+  score: number;
+  passed: boolean;
+  correct: number;
+  total: number;
+  passScore: number;
+  results: { questionId: string; correct: boolean }[];
+}
+
+function QuizLesson({ lesson, completed, onComplete, track = true }: LessonProps) {
   const { api } = useAuth();
   const questions = lesson.quiz?.questions ?? [];
   const [answers, setAnswers] = useState<number[]>(() => questions.map(() => -1));
-  const [result, setResult] = useState<{ score: number; passed: boolean } | null>(null);
+  const [result, setResult] = useState<QuizResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const firstOption = useRef<HTMLInputElement>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     setError(null);
     try {
-      const r = await api<{ score: number; passed: boolean }>(`/quizzes/${lesson.quiz!.id}/attempts`, {
+      const r = await api<QuizResult>(`/quizzes/${lesson.quiz!.id}/attempts`, {
         method: 'POST',
         body: JSON.stringify({ answers }),
       });
@@ -141,33 +153,79 @@ function QuizLesson({ lesson, onComplete, track = true }: LessonProps) {
       if (r.passed) onComplete?.();
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const tryAgain = () => {
+    setAnswers(questions.map(() => -1));
+    setResult(null);
+    // Wait for the re-render that re-enables the fieldsets before moving focus.
+    setTimeout(() => firstOption.current?.focus(), 0);
   };
 
   if (!questions.length) return <p className="muted">This quiz has no questions yet.</p>;
 
+  const outcome = (questionId: string) => result?.results.find((r) => r.questionId === questionId);
+  const answered = !answers.includes(-1);
+
   return (
     <form className="stack quiz" onSubmit={submit}>
-      {questions.map((q, qi) => (
-        <fieldset key={q.id} className="card">
-          <legend>{q.prompt}</legend>
-          {q.options.map((opt, oi) => (
-            <label key={oi} className="check">
-              <input
-                type="radio"
-                name={q.id}
-                checked={answers[qi] === oi}
-                onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
-              />
-              {opt}
-            </label>
-          ))}
-        </fieldset>
-      ))}
-      {track && <button className="btn" disabled={answers.includes(-1)}>Submit answers</button>}
-      <p role="status" className={result && !result.passed ? 'error' : ''}>
-        {result && `You scored ${result.score} percent. ${result.passed ? 'You passed.' : 'Not quite, try again.'}`}
+      {completed && !result && <p className="muted">You already passed this quiz. You can take it again for practice.</p>}
+      {questions.map((q, qi) => {
+        const o = outcome(q.id);
+        return (
+          <fieldset
+            key={q.id}
+            className={`card question${o ? (o.correct ? ' is-correct' : ' is-wrong') : ''}`}
+            disabled={!!result || busy}
+          >
+            <legend>
+              <span className="muted">Question {qi + 1} of {questions.length}</span>
+              <br />
+              {q.prompt}
+            </legend>
+            {q.options.map((opt, oi) => (
+              <label key={oi} className="check">
+                <input
+                  ref={qi === 0 && oi === 0 ? firstOption : undefined}
+                  type="radio"
+                  name={q.id}
+                  checked={answers[qi] === oi}
+                  onChange={() => setAnswers((a) => a.map((v, i) => (i === qi ? oi : v)))}
+                />
+                {opt}
+              </label>
+            ))}
+            {o && (
+              <p className={o.correct ? 'done' : 'error'}>
+                <span aria-hidden="true">{o.correct ? '✓ ' : '✗ '}</span>
+                {o.correct ? 'Correct' : 'Incorrect'}
+              </p>
+            )}
+          </fieldset>
+        );
+      })}
+
+      <p role="status" className={result && !result.passed ? 'error' : result ? 'done' : ''}>
+        {result &&
+          (result.passed
+            ? `You passed with ${result.score} percent (${result.correct} of ${result.total} correct).`
+            : `You scored ${result.score} percent (${result.correct} of ${result.total} correct). You need ${result.passScore} percent to pass.`)}
       </p>
+
+      {track && !result && (
+        <div className="actions">
+          <button className="btn" disabled={!answered || busy}>Submit answers</button>
+          {!answered && <span className="muted">Answer every question to submit.</span>}
+        </div>
+      )}
+      {track && result && !result.passed && (
+        <div className="actions">
+          <button type="button" className="btn" onClick={tryAgain}>Try again</button>
+        </div>
+      )}
       {error && <p role="alert" className="error">{error}</p>}
     </form>
   );

@@ -117,12 +117,14 @@ export class ProgressService {
     if (answers.length !== quiz.questions.length) {
       throw new BadRequestException(`Expected ${quiz.questions.length} answers`);
     }
-    const correct = quiz.questions.filter((q, i) => q.answerIndex === answers[i]).length;
+    // Which questions were right or wrong, without revealing the correct option.
+    const results = quiz.questions.map((q, i) => ({ questionId: q.id, correct: q.answerIndex === answers[i] }));
+    const correct = results.filter((r) => r.correct).length;
     const score = quiz.questions.length ? Math.round((correct / quiz.questions.length) * 100) : 100;
     await this.prisma.quizAttempt.create({ data: { quizId, userId: user.id, answers, score } });
     const passed = score >= quiz.passScore;
     if (passed) await this.markComplete(user.id, quiz.lessonId, courseId);
-    return { score, passed, correct, total: quiz.questions.length };
+    return { score, passed, correct, total: quiz.questions.length, passScore: quiz.passScore, results };
   }
 
   private async markComplete(userId: string, lessonId: string, courseId: string) {
