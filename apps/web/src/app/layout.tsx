@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { AuthProvider } from '@/lib/auth';
-import { NavBar } from '@/components/NavBar';
+import { Sidebar } from '@/components/Sidebar';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -13,8 +13,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <AuthProvider>
-          <NavBar />
-          <main className="container">{children}</main>
+          <a className="skip-link" href="#main">Skip to content</a>
+          <div className="shell">
+            <Sidebar />
+            <main id="main" className="container" tabIndex={-1}>
+              {children}
+            </main>
+          </div>
         </AuthProvider>
       </body>
     </html>
