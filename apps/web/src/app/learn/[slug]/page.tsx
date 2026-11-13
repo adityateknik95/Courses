@@ -1,14 +1,19 @@
 'use client';
 
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LessonContent, Playback } from '@/components/LessonContent';
-import type { CourseDetail, CourseProgress } from '@/lib/api';
+import { Skeleton } from '@/components/Skeleton';
+import { ApiError, CourseDetail, CourseProgress, withNext } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+
+type PageState = 'loading' | 'ready' | 'not-found' | 'no-access' | 'error';
 
 export default function LearnPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user, ready, api } = useAuth();
+  const [pageState, setPageState] = useState<PageState>('loading');
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [completed, setCompleted] = useState<Set<string>>(() => new Set());
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -40,19 +45,44 @@ export default function LearnPage() {
   );
 
   useEffect(() => {
-    if (!ready || !user) return;
-    api<CourseDetail>(`/courses/${slug}`)
-      .then(async (c) => {
-        setCourse(c);
-        // Resume at the first lesson that isn't completed yet.
-        const progress = await api<CourseProgress>(`/courses/${c.id}/progress`).catch(() => null);
-        const done = new Set(progress?.lessons.filter((l) => l.completed).map((l) => l.lessonId));
-        setCompleted(done);
-        const all = c.sections.flatMap((s) => s.lessons);
-        const target = all.find((l) => !done.has(l.id)) ?? all[0];
-        if (target) open(target.id);
-      })
-      .catch((e) => setError(e.message));
+    if (!ready) return;
+    let cancelled = false;
+    setPageState('loading');
+    (async () => {
+      // The course itself is public, so guests still see which course they are being asked to join.
+      let c: CourseDetail;
+      try {
+        c = await api<CourseDetail>(`/courses/${slug}`);
+      } catch (e) {
+        if (cancelled) return;
+        setPageState(e instanceof ApiError && e.status === 404 ? 'not-found' : 'error');
+        setError((e as Error).message);
+        return;
+      }
+      if (cancelled) return;
+      setCourse(c);
+      if (!user) return setPageState('ready'); // rendered as the sign in gate below
+
+      let progress: CourseProgress | null = null;
+      try {
+        progress = await api<CourseProgress>(`/courses/${c.id}/progress`);
+      } catch (e) {
+        if (cancelled) return;
+        if (e instanceof ApiError && e.status === 403) return setPageState('no-access');
+        // Anything else: still let them learn, just without resume and ticks.
+      }
+      if (cancelled) return;
+      // Resume at the first lesson that isn't completed yet.
+      const done = new Set(progress?.lessons.filter((l) => l.completed).map((l) => l.lessonId));
+      setCompleted(done);
+      setPageState('ready');
+      const all = c.sections.flatMap((s) => s.lessons);
+      const target = all.find((l) => !done.has(l.id)) ?? all[0];
+      if (target) open(target.id);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [ready, user, slug, api, open]);
 
   // Move focus to the lesson title when the learner picks a lesson, so screen readers follow.
@@ -68,9 +98,55 @@ export default function LearnPage() {
     setJustCompleted(id);
   }, []);
 
-  if (!ready) return null;
-  if (!user) return <p>Please <a href={`/login?next=/learn/${slug}`}>log in</a> to continue.</p>;
-  if (!course) return <p className={error ? 'error' : 'muted'}>{error ?? 'Loading…'}</p>;
+  const here = `/learn/${slug}`;
+
+  if (!ready || pageState === 'loading') return <Skeleton label="Loading course" lines={4} />;
+  if (pageState === 'not-found') {
+    return (
+      <div className="card gate">
+        <h1>Course not found</h1>
+        <p>This course does not exist or is no longer available.</p>
+        <div className="actions">
+          <Link className="btn" href="/courses">Browse courses</Link>
+        </div>
+      </div>
+    );
+  }
+  if (pageState === 'error' || !course) {
+    return (
+      <div className="card gate" role="alert">
+        <h1>Something went wrong</h1>
+        <p>We could not load this course. {error}</p>
+        <div className="actions">
+          <button className="btn" onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      </div>
+    );
+  }
+  if (!user) {
+    return (
+      <div className="card gate">
+        <p className="muted">You are about to start</p>
+        <h1>{course.title}</h1>
+        <p>Sign in to track your progress and earn a certificate.</p>
+        <div className="actions">
+          <Link className="btn" href={withNext('/login', here)}>Sign in to continue</Link>
+          <Link className="btn secondary" href={withNext('/register', here)}>Create account</Link>
+        </div>
+      </div>
+    );
+  }
+  if (pageState === 'no-access') {
+    return (
+      <div className="card gate">
+        <h1>{course.title}</h1>
+        <p>Enroll in this course to start learning.</p>
+        <div className="actions">
+          <Link className="btn" href={`/courses/${course.slug}`}>View course</Link>
+        </div>
+      </div>
+    );
+  }
 
   const doneCount = lessons.filter((l) => completed.has(l.id)).length;
   const percent = lessons.length ? Math.round((doneCount / lessons.length) * 100) : 0;
@@ -141,6 +217,7 @@ export default function LearnPage() {
             {justCompleted ? 'Lesson complete' : ''}
           </p>
           {error && <p role="alert" className="error">{error}</p>}
+          {!lesson && !error && currentId && <Skeleton label="Loading lesson" />}
           {lesson && (
             <>
               <h2 ref={headingRef} tabIndex={-1} className="lesson-title">

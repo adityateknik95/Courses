@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Skeleton } from '@/components/Skeleton';
+import { withNext } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 interface Enrollment {
@@ -27,16 +29,32 @@ export default function MyCoursesPage() {
     api<Certificate[]>('/me/certificates').then(setCerts);
   }, [user, api]);
 
-  if (!ready) return null;
-  if (!user) return <p>Please <Link href="/login?next=/my-courses">log in</Link>.</p>;
+  if (!ready) return <Skeleton label="Loading your courses" />;
+  if (!user) {
+    return (
+      <div className="card gate">
+        <h1>My learning</h1>
+        <p>Sign in to see your courses and certificates.</p>
+        <div className="actions">
+          <Link className="btn" href={withNext('/login', '/my-courses')}>Sign in</Link>
+          <Link className="btn secondary" href={withNext('/register', '/my-courses')}>Create account</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
       <h1>My learning</h1>
       {items === null ? (
-        <p className="muted">Loading…</p>
+        <Skeleton label="Loading your courses" />
       ) : items.length === 0 ? (
-        <p className="muted">You haven&apos;t enrolled yet. <Link href="/courses">Browse courses</Link></p>
+        <div className="card gate">
+          <p>You have not enrolled in any courses yet.</p>
+          <div className="actions">
+            <Link className="btn" href="/courses">Browse courses</Link>
+          </div>
+        </div>
       ) : (
         <div className="grid">
           {items.map((e) => (

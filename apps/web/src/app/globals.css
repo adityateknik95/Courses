@@ -91,6 +91,17 @@ input[type='checkbox'], input[type='radio'] { min-height: 0; width: 20px; height
 }
 .course-progress { width: 100%; height: 10px; accent-color: var(--accent); }
 form.stack p a { display: inline-flex; align-items: center; min-height: 44px; }
+.gate { max-width: 560px; margin: 32px auto; padding: 24px; gap: 12px; }
+.gate h1 { margin: 0; font-size: 1.6rem; }
+.gate p { margin: 0; }
+
+.skeleton-wrap { padding: 8px 0; }
+.skeleton {
+  height: 16px; margin: 12px 0; border-radius: 6px; background: var(--border);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+
 .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 
 .dialog {
