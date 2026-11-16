@@ -40,7 +40,7 @@ export function PreviewButton({ lessonId, slug }: { lessonId: string; slug: stri
 
   return (
     <>
-      <button type="button" className="btn secondary" onClick={show}>
+      <button type="button" className="btn btn-secondary btn-lg" onClick={show}>
         Watch free preview
       </button>
       <dialog
@@ -51,7 +51,7 @@ export function PreviewButton({ lessonId, slug }: { lessonId: string; slug: stri
       >
         <div className="dialog-header">
           <h2 id="preview-title">{lesson ? `Free preview: ${lesson.title}` : 'Free preview'}</h2>
-          <button type="button" className="btn secondary" onClick={() => dialogRef.current?.close()}>
+          <button type="button" className="btn btn-secondary" onClick={() => dialogRef.current?.close()}>
             Close
           </button>
         </div>

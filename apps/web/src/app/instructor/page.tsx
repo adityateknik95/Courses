@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { EmptyState } from '@/components/EmptyState';
+import { GateCard } from '@/components/GateCard';
+import { Icon } from '@/components/Icon';
+import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatPrice, withNext } from '@/lib/api';
@@ -23,6 +27,8 @@ export default function InstructorPage() {
   const [courses, setCourses] = useState<MyCourse[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const load = useCallback(() => api<MyCourse[]>('/instructor/courses').then(setCourses), [api]);
 
@@ -30,24 +36,28 @@ export default function InstructorPage() {
     if (user && user.role !== 'LEARNER') load().catch((e) => setError(e.message));
   }, [user, load]);
 
-  if (!ready) return <Skeleton label="Loading your courses" />;
+  if (!ready) {
+    return (
+      <div className="container page">
+        <Skeleton label="Loading your courses" />
+      </div>
+    );
+  }
   if (!user) {
     return (
-      <div className="card gate">
-        <h1>Teach on Courses</h1>
+      <GateCard
+        title="Teach on Courses"
+        actions={<Link className="btn" href={withNext('/login', '/instructor')}>Sign in</Link>}
+      >
         <p>Sign in with an instructor account to manage your courses.</p>
-        <div className="actions">
-          <Link className="btn" href={withNext('/login', '/instructor')}>Sign in</Link>
-        </div>
-      </div>
+      </GateCard>
     );
   }
   if (user.role === 'LEARNER') {
     return (
-      <div className="card gate">
-        <h1>Instructor accounts only</h1>
+      <GateCard title="Instructor accounts only">
         <p>This area is for instructors. Create an instructor account to publish courses.</p>
-      </div>
+      </GateCard>
     );
   }
 
@@ -68,39 +78,94 @@ export default function InstructorPage() {
     }
   };
 
+  const openDialog = () => {
+    setError(null);
+    dialogRef.current?.showModal();
+    setDialogOpen(true);
+  };
+
+  const newCourseButton = (
+    <button type="button" className="btn" aria-haspopup="dialog" onClick={openDialog}>
+      <Icon name="plus" />
+      New course
+    </button>
+  );
+
   return (
-    <>
-      <h1>Your courses</h1>
-      {error && <p role="alert" className="error">{error}</p>}
+    <div className="container page">
+      <PageHeader
+        title="Your courses"
+        description="Create drafts, build the curriculum and send courses for review."
+        actions={newCourseButton}
+      />
+
+      {error && !dialogOpen && <p role="alert" className="error">{error}</p>}
       {courses === null ? (
         <Skeleton label="Loading your courses" />
       ) : courses.length === 0 ? (
-        <p className="muted">You have no courses yet. Create your first one below.</p>
+        <EmptyState title="You have no courses yet">
+          <p className="muted">Create your first draft to start building a course.</p>
+          {newCourseButton}
+        </EmptyState>
       ) : (
-        <div className="grid" style={{ marginBottom: 32 }}>
-          {courses.map((c) => (
-            <div key={c.id} className="card">
-              <StatusBadge status={c.status} />
-              <h3>{c.title}</h3>
-              <span className="muted">{formatPrice(c.pricePaise, c.currency)}</span>
-              <div className="actions">
-                <Link className="btn" href={`/instructor/${c.id}`} aria-label={`Edit ${c.title}`}>
-                  Edit
-                </Link>
-              </div>
-            </div>
-          ))}
+        <div className="card card-flush">
+          <div className="table-scroll" role="region" aria-label="Your courses" tabIndex={0}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">Title</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Price</th>
+                  <th scope="col"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {courses.map((c) => (
+                  <tr key={c.id}>
+                    <td className="cell-title">
+                      <Link className="cell-link" href={`/instructor/${c.id}`}>{c.title}</Link>
+                    </td>
+                    <td><StatusBadge status={c.status} /></td>
+                    <td>{formatPrice(c.pricePaise, c.currency)}</td>
+                    <td className="cell-actions">
+                      <Link className="btn btn-secondary btn-sm" href={`/instructor/${c.id}`}>
+                        Edit<span className="sr-only"> {c.title}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      <form className="stack" onSubmit={create}>
-        <h2>New course</h2>
-        <label className="field">
-          Course title
-          <input name="title" minLength={3} maxLength={150} required />
-        </label>
-        <button className="btn" disabled={busy}>Create draft</button>
-      </form>
-    </>
+      <dialog
+        ref={dialogRef}
+        className="dialog dialog-sm"
+        aria-labelledby="new-course-title"
+        onClose={() => setDialogOpen(false)}
+      >
+        <div className="dialog-header">
+          <h2 id="new-course-title">New course</h2>
+        </div>
+        {dialogOpen && (
+          <form className="stack" onSubmit={create}>
+            <label className="field">
+              Course title
+              <input name="title" minLength={3} maxLength={150} required autoFocus />
+            </label>
+            <span className="hint">You can change the title, price and details in the next step.</span>
+            {error && <p role="alert" className="error">{error}</p>}
+            <div className="actions dialog-actions">
+              <button type="button" className="btn btn-secondary" onClick={() => dialogRef.current?.close()}>
+                Cancel
+              </button>
+              <button className="btn" disabled={busy}>Create draft</button>
+            </div>
+          </form>
+        )}
+      </dialog>
+    </div>
   );
 }

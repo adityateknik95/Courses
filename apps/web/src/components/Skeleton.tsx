@@ -4,7 +4,7 @@ export function Skeleton({ label, lines = 3 }: { label: string; lines?: number }
     <div role="status" className="skeleton-wrap">
       <span className="sr-only">{label}</span>
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="skeleton" aria-hidden="true" style={{ width: `${92 - i * 18}%` }} />
+        <div key={i} className="skeleton" aria-hidden="true" />
       ))}
     </div>
   );

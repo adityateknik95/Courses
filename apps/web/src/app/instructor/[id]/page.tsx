@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { GateCard } from '@/components/GateCard';
+import { PageHeader } from '@/components/PageHeader';
 import { Skeleton } from '@/components/Skeleton';
 import { StatusBadge } from '@/components/StatusBadge';
 import { CourseDetail, formatPrice, withNext } from '@/lib/api';
@@ -71,60 +73,57 @@ export default function EditCoursePage() {
     setStep(s);
   };
 
-  if (!ready) return <Skeleton label="Loading course" />;
+  if (!ready || (state === 'loading' && user && user.role !== 'LEARNER')) {
+    return (
+      <div className="container page">
+        <Skeleton label="Loading course" lines={4} />
+      </div>
+    );
+  }
   if (!user) {
     return (
-      <div className="card gate">
-        <h1>Sign in to edit this course</h1>
-        <div className="actions">
-          <Link className="btn" href={withNext('/login', `/instructor/${id}`)}>Sign in</Link>
-        </div>
-      </div>
+      <GateCard
+        title="Sign in to edit this course"
+        actions={<Link className="btn" href={withNext('/login', `/instructor/${id}`)}>Sign in</Link>}
+      />
     );
   }
   if (user.role === 'LEARNER') {
-    return (
-      <div className="card gate">
-        <h1>Instructor accounts only</h1>
-      </div>
-    );
+    return <GateCard title="Instructor accounts only" />;
   }
-  if (state === 'loading') return <Skeleton label="Loading course" lines={4} />;
-  if (state === 'not-found' || !course) {
+  if (state === 'not-found' || state === 'error' || !course) {
     return (
-      <div className="card gate" role={state === 'error' ? 'alert' : undefined}>
-        <h1>{state === 'error' ? 'Something went wrong' : 'Course not found'}</h1>
+      <GateCard
+        alert={state === 'error'}
+        title={state === 'error' ? 'Something went wrong' : 'Course not found'}
+        actions={<Link className="btn" href="/instructor">Back to your courses</Link>}
+      >
         <p>{state === 'error' ? error : 'This course does not exist or is not yours.'}</p>
-        <div className="actions">
-          <Link className="btn" href="/instructor">Back to your courses</Link>
-        </div>
-      </div>
+      </GateCard>
     );
   }
 
   const index = STEPS.findIndex((s) => s.key === step);
 
   return (
-    <>
-      <p>
-        <Link href="/instructor" className="back-link">← Your courses</Link>
-      </p>
-      <div className="editor-title">
-        <h1>{course.title}</h1>
-        <StatusBadge status={course.status} />
-      </div>
+    <div className="container page">
+      <PageHeader
+        breadcrumb={[{ label: 'Your courses', href: '/instructor' }, { label: 'Edit course' }]}
+        title={course.title}
+        titleAside={<StatusBadge status={course.status} />}
+      />
 
       <nav aria-label="Course setup">
         <ol className="stepper">
           {STEPS.map((s, i) => (
-            <li key={s.key}>
+            <li key={s.key} data-state={i < index ? 'complete' : i === index ? 'current' : 'upcoming'}>
               <button
                 type="button"
                 aria-current={s.key === step ? 'step' : undefined}
                 onClick={() => go(s.key)}
               >
                 <span className="step-number" aria-hidden="true">{i + 1}</span>
-                {s.label}
+                <span className="step-label">{s.label}</span>
               </button>
             </li>
           ))}
@@ -142,7 +141,7 @@ export default function EditCoursePage() {
 
       <div className="actions step-nav">
         {index > 0 && (
-          <button type="button" className="btn secondary" onClick={() => go(STEPS[index - 1].key)}>
+          <button type="button" className="btn btn-secondary" onClick={() => go(STEPS[index - 1].key)}>
             Back
           </button>
         )}
@@ -152,7 +151,7 @@ export default function EditCoursePage() {
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -213,7 +212,7 @@ function DetailsStep(props: {
           defaultValue={course.description}
           aria-describedby="desc-hint"
         />
-        <span id="desc-hint" className="muted hint">What will learners be able to do after this course?</span>
+        <span id="desc-hint" className="hint">What will learners be able to do after this course?</span>
       </div>
       <div className="field">
         <label htmlFor="price">Price in rupees</label>
@@ -226,7 +225,7 @@ function DetailsStep(props: {
           defaultValue={course.pricePaise / 100}
           aria-describedby="price-hint"
         />
-        <span id="price-hint" className="muted hint">Enter 0 for a free course.</span>
+        <span id="price-hint" className="hint">Enter 0 for a free course.</span>
       </div>
       <label className="field">
         Level
@@ -387,7 +386,7 @@ function AddLessonForm(props: {
 
   if (!open) {
     return (
-      <button ref={toggleRef} type="button" className="btn secondary" onClick={() => setOpen(true)}>
+      <button ref={toggleRef} type="button" className="btn btn-secondary" onClick={() => setOpen(true)}>
         Add lesson<span className="sr-only"> to {props.sectionTitle}</span>
       </button>
     );
@@ -422,7 +421,7 @@ function AddLessonForm(props: {
       </label>
       <div className="actions">
         <button className="btn" disabled={busy}>Save lesson</button>
-        <button type="button" className="btn secondary" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
       </div>
       {error && <p role="alert" className="error">{error}</p>}
     </form>
@@ -486,7 +485,7 @@ function ReviewStep(props: {
               <span className="sr-only">{c.ok ? ', done' : ', missing'}</span>
             </span>
             {!c.ok && (
-              <button type="button" className="btn secondary" onClick={() => props.onEdit(c.step)}>
+              <button type="button" className="btn btn-secondary" onClick={() => props.onEdit(c.step)}>
                 Fix<span className="sr-only"> {c.text.toLowerCase()}</span>
               </button>
             )}
@@ -505,7 +504,7 @@ function ReviewStep(props: {
           </button>
         )}
         {course.status === 'PUBLISHED' && (
-          <Link className="btn secondary" href={`/courses/${course.slug}`}>View course page</Link>
+          <Link className="btn btn-secondary" href={`/courses/${course.slug}`}>View course page</Link>
         )}
       </div>
       {error && <p role="alert" className="error">{error}</p>}

@@ -53,7 +53,11 @@ export function EnrollButton(props: {
 
   if (!ready) return null;
   if (enrolled) {
-    return <button className="btn" onClick={() => router.push(`/learn/${props.slug}`)}>Go to course</button>;
+    return (
+      <button className="btn btn-lg btn-block" onClick={() => router.push(`/learn/${props.slug}`)}>
+        Go to course
+      </button>
+    );
   }
 
   const start = async () => {
@@ -111,7 +115,7 @@ export function EnrollButton(props: {
         </label>
       )}
       <div className="actions">
-        <button className="btn" disabled={busy} onClick={start}>
+        <button className="btn btn-lg" disabled={busy} onClick={start}>
           {props.pricePaise === 0 ? 'Enroll for free' : 'Buy now'}
         </button>
         {props.previewLessonId && <PreviewButton lessonId={props.previewLessonId} slug={props.slug} />}

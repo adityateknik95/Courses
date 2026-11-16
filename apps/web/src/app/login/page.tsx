@@ -29,22 +29,30 @@ function LoginForm() {
   };
 
   return (
-    <form className="stack" onSubmit={submit}>
-      <h1>Sign in</h1>
-      <label className="field">
-        Email
-        <input name="email" type="email" required autoComplete="email" />
-      </label>
-      <label className="field">
-        Password
-        <input name="password" type="password" required autoComplete="current-password" />
-      </label>
-      {error && <p role="alert" className="error">{error}</p>}
-      <button className="btn" disabled={busy}>Sign in</button>
-      <p className="muted">
-        New here? <Link href={withNext('/register', rawNext)}>Create account</Link>
-      </p>
-    </form>
+    <div className="container auth-shell">
+      <div className="card auth-card">
+        <Link href="/" className="brand">Courses</Link>
+        <div className="auth-head">
+          <h1 className="h2">Welcome back</h1>
+          <p className="muted">Sign in to continue learning.</p>
+        </div>
+        <form className="stack" onSubmit={submit}>
+          <label className="field">
+            Email
+            <input name="email" type="email" required autoComplete="email" />
+          </label>
+          <label className="field">
+            Password
+            <input name="password" type="password" required autoComplete="current-password" />
+          </label>
+          {error && <p role="alert" className="error">{error}</p>}
+          <button className="btn btn-lg btn-block" disabled={busy}>Sign in</button>
+        </form>
+        <p className="auth-switch">
+          New here? <Link href={withNext('/register', rawNext)}>Create account</Link>
+        </p>
+      </div>
+    </div>
   );
 }
 

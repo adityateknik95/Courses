@@ -2,14 +2,41 @@
 
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CompletionPanel } from '@/components/CompletionPanel';
+import { GateCard } from '@/components/GateCard';
+import { Icon, IconName } from '@/components/Icon';
 import { LessonContent, Playback } from '@/components/LessonContent';
 import { Skeleton } from '@/components/Skeleton';
-import { ApiError, CourseDetail, CourseProgress, withNext } from '@/lib/api';
+import { ApiError, CourseDetail, CourseProgress, LessonSummary, withNext } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
 type PageState = 'loading' | 'ready' | 'not-found' | 'no-access' | 'error';
+
+const TYPE: Record<LessonSummary['type'], { icon: IconName; label: string }> = {
+  VIDEO: { icon: 'video', label: 'Video' },
+  ARTICLE: { icon: 'article', label: 'Reading' },
+  QUIZ: { icon: 'quiz', label: 'Quiz' },
+};
+const fmtMinutes = (s: number) => (s ? `${Math.max(1, Math.round(s / 60))} min` : '');
+
+/** Slim header for the focused player: logo, back link, course title and overall progress. */
+function LearnBar({ title, progress }: { title?: string; progress?: ReactNode }) {
+  return (
+    <header className="learn-bar">
+      <div className="learn-bar-inner">
+        <Link href="/" className="brand">Courses</Link>
+        <span className="learn-bar-divider" aria-hidden="true" />
+        <Link href="/my-courses" className="back-link">
+          <Icon name="chevronLeft" className="icon-sm" />
+          My learning
+        </Link>
+        {title ? <h1 className="learn-title">{title}</h1> : <span className="learn-title" />}
+        {progress}
+      </div>
+    </header>
+  );
+}
 
 export default function LearnPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -101,51 +128,67 @@ export default function LearnPage() {
 
   const here = `/learn/${slug}`;
 
-  if (!ready || pageState === 'loading') return <Skeleton label="Loading course" lines={4} />;
+  if (!ready || pageState === 'loading') {
+    return (
+      <>
+        <LearnBar />
+        <div className="container page">
+          <Skeleton label="Loading course" lines={4} />
+        </div>
+      </>
+    );
+  }
   if (pageState === 'not-found') {
     return (
-      <div className="card gate">
-        <h1>Course not found</h1>
-        <p>This course does not exist or is no longer available.</p>
-        <div className="actions">
-          <Link className="btn" href="/courses">Browse courses</Link>
-        </div>
-      </div>
+      <>
+        <LearnBar />
+        <GateCard title="Course not found" actions={<Link className="btn" href="/courses">Explore courses</Link>}>
+          <p>This course does not exist or is no longer available.</p>
+        </GateCard>
+      </>
     );
   }
   if (pageState === 'error' || !course) {
     return (
-      <div className="card gate" role="alert">
-        <h1>Something went wrong</h1>
-        <p>We could not load this course. {error}</p>
-        <div className="actions">
-          <button className="btn" onClick={() => window.location.reload()}>Try again</button>
-        </div>
-      </div>
+      <>
+        <LearnBar />
+        <GateCard
+          alert
+          title="Something went wrong"
+          actions={<button className="btn" onClick={() => window.location.reload()}>Try again</button>}
+        >
+          <p>We could not load this course. {error}</p>
+        </GateCard>
+      </>
     );
   }
   if (!user) {
     return (
-      <div className="card gate">
-        <p className="muted">You are about to start</p>
-        <h1>{course.title}</h1>
-        <p>Sign in to track your progress and earn a certificate.</p>
-        <div className="actions">
-          <Link className="btn" href={withNext('/login', here)}>Sign in to continue</Link>
-          <Link className="btn secondary" href={withNext('/register', here)}>Create account</Link>
-        </div>
-      </div>
+      <>
+        <LearnBar />
+        <GateCard
+          eyebrow="You are about to start"
+          title={course.title}
+          actions={
+            <>
+              <Link className="btn" href={withNext('/login', here)}>Sign in to continue</Link>
+              <Link className="btn btn-secondary" href={withNext('/register', here)}>Create account</Link>
+            </>
+          }
+        >
+          <p>Sign in to track your progress and earn a certificate.</p>
+        </GateCard>
+      </>
     );
   }
   if (pageState === 'no-access') {
     return (
-      <div className="card gate">
-        <h1>{course.title}</h1>
-        <p>Enroll in this course to start learning.</p>
-        <div className="actions">
-          <Link className="btn" href={`/courses/${course.slug}`}>View course</Link>
-        </div>
-      </div>
+      <>
+        <LearnBar />
+        <GateCard title={course.title} actions={<Link className="btn" href={`/courses/${course.slug}`}>View course</Link>}>
+          <p>Enroll in this course to start learning.</p>
+        </GateCard>
+      </>
     );
   }
 
@@ -159,36 +202,45 @@ export default function LearnPage() {
   const allDone = lessons.length > 0 && doneCount === lessons.length;
 
   return (
-    <div className="learn">
-      <header className="learn-header">
-        <h1 className="learn-title">{course.title}</h1>
-        <progress
-          className="course-progress"
-          max={100}
-          value={percent}
-          aria-label={`Course progress, ${percent} percent`}
-        />
-        <span className="muted">
-          {doneCount} of {lessons.length} lessons complete
-        </span>
-      </header>
+    <>
+      <LearnBar
+        title={course.title}
+        progress={
+          <div className="learn-progress">
+            <progress
+              className="course-progress"
+              max={100}
+              value={percent}
+              aria-label={`Course progress, ${percent} percent`}
+            />
+            <span className="small muted">
+              {doneCount} of {lessons.length} done
+            </span>
+          </div>
+        }
+      />
 
-      <div className="player">
-        <nav aria-label="Lessons" className="lesson-nav">
+      <div className="learn-layout">
+        <nav aria-label="Lessons" className="outline">
+          <div className="outline-header">
+            <h2>Course outline</h2>
+          </div>
           <button
             type="button"
-            className="btn secondary lessons-toggle"
+            className="btn btn-secondary lessons-toggle"
             aria-expanded={lessonsOpen}
             aria-controls="lesson-list"
             onClick={() => setLessonsOpen((o) => !o)}
           >
             Lessons
-            <span aria-hidden="true">{lessonsOpen ? '▴' : '▾'}</span>
+            <span className="small muted">
+              {doneCount} of {lessons.length} complete
+            </span>
           </button>
           <div id="lesson-list" className={`lesson-list${lessonsOpen ? ' open' : ''}`}>
             {course.sections.map((s) => (
               <div key={s.id}>
-                <h2 className="section-title">{s.title}</h2>
+                <h3 className="section-title">{s.title}</h3>
                 <ol>
                   {s.lessons.map((l) => {
                     const done = completed.has(l.id);
@@ -199,10 +251,19 @@ export default function LearnPage() {
                           aria-current={l.id === currentId ? 'step' : undefined}
                           onClick={() => open(l.id, true)}
                         >
-                          <span className="tick" aria-hidden="true">{done ? '✓' : ''}</span>
-                          <span>
-                            {l.title}
-                            {done && <span className="sr-only">, completed</span>}
+                          <span className={`tick${done ? ' is-done' : ''}`} aria-hidden="true">
+                            {done && <Icon name="check" />}
+                          </span>
+                          <span className="lesson-row-text">
+                            <span>
+                              {l.title}
+                              {done && <span className="sr-only">, completed</span>}
+                            </span>
+                            <span className="lesson-row-meta">
+                              <Icon name={TYPE[l.type].icon} />
+                              {TYPE[l.type].label}
+                              {l.durationSec > 0 && ` · ${fmtMinutes(l.durationSec)}`}
+                            </span>
                           </span>
                         </button>
                       </li>
@@ -214,7 +275,7 @@ export default function LearnPage() {
           </div>
         </nav>
 
-        <section className="lesson-main" aria-label="Lesson">
+        <section className="learn-content" aria-label="Lesson">
           <p role="status" className="sr-only">
             {justCompleted ? 'Lesson complete' : ''}
           </p>
@@ -225,29 +286,37 @@ export default function LearnPage() {
               <h2 ref={headingRef} tabIndex={-1} className="lesson-title">
                 {lesson.title}
               </h2>
-              <LessonContent
-                key={lesson.id}
-                lesson={lesson}
-                completed={isDone}
-                onComplete={() => markComplete(lesson.id)}
-              />
-              {isDone && <p className="done">✓ Completed</p>}
+              <div className="lesson-body">
+                <LessonContent
+                  key={lesson.id}
+                  lesson={lesson}
+                  completed={isDone}
+                  onComplete={() => markComplete(lesson.id)}
+                />
+              </div>
               {isDone && allDone && (
                 <CompletionPanel courseId={course.id} autoFocus={justCompleted === lesson.id} />
               )}
-              {isDone && !allDone && nextTarget && (
-                <NextLesson
-                  label={next ? 'Next lesson' : 'Next unfinished lesson'}
-                  title={nextTarget.title}
-                  autoFocus={justCompleted === lesson.id}
-                  onClick={() => open(nextTarget.id, true)}
-                />
+              {isDone && (
+                <div className="lesson-footer">
+                  <p className="done">
+                    <Icon name="check" className="icon-sm" /> Completed
+                  </p>
+                  {!allDone && nextTarget && (
+                    <NextLesson
+                      label={next ? 'Next lesson' : 'Next unfinished lesson'}
+                      title={nextTarget.title}
+                      autoFocus={justCompleted === lesson.id}
+                      onClick={() => open(nextTarget.id, true)}
+                    />
+                  )}
+                </div>
               )}
             </>
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -258,10 +327,10 @@ function NextLesson(props: { label: string; title: string; autoFocus: boolean; o
   }, [props.autoFocus]);
   return (
     <div className="next-step">
+      <span id="next-title" className="small muted">{props.title}</span>
       <button ref={ref} type="button" className="btn" onClick={props.onClick} aria-describedby="next-title">
         {props.label}
       </button>
-      <span id="next-title" className="muted">{props.title}</span>
     </div>
   );
 }

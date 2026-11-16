@@ -55,7 +55,7 @@ export function CompletionPanel({ courseId, autoFocus }: { courseId: string; aut
         {code && (
           <Link className="btn" href={`/verify/${code}`}>View certificate</Link>
         )}
-        <Link className={code ? 'btn secondary' : 'btn'} href="/my-courses#certificates">My learning</Link>
+        <Link className={code ? 'btn btn-secondary' : 'btn'} href="/my-courses#certificates">My learning</Link>
       </div>
     </section>
   );

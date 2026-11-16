@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Badge } from '@/components/Badge';
 import { serverGet } from '@/lib/api';
 
 export const metadata: Metadata = { title: 'Verify certificate' };
@@ -19,21 +20,37 @@ export default async function VerifyPage({ params }: { params: Promise<{ code: s
   const cert = await serverGet<Verified>(`/certificates/${encodeURIComponent(code)}`, 3600);
   if (!cert) {
     return (
-      <div className="card">
-        <h1>Not found</h1>
-        <p>No certificate matches code <b>{code}</b>.</p>
+      <div className="container auth-shell">
+        <div className="card auth-card verify-card">
+          <div className="auth-head">
+            <h1 className="h2">Certificate not found</h1>
+            <p className="muted">
+              No certificate matches code <strong>{code}</strong>.
+            </p>
+          </div>
+          <Link className="btn btn-secondary" href="/courses">Explore courses</Link>
+        </div>
       </div>
     );
   }
   return (
-    <div className="card" style={{ maxWidth: 640 }}>
-      <p className="muted">Verified certificate · {cert.verifyCode}</p>
-      <h1 style={{ margin: 0 }}>{cert.learnerName}</h1>
-      <p>
-        completed <Link href={`/courses/${cert.courseSlug}`}>{cert.courseTitle}</Link> by {cert.instructorName}
-      </p>
-      <p className="muted">Issued {new Date(cert.issuedAt).toDateString()}</p>
-      {cert.fileUrl && <a className="btn" href={cert.fileUrl}>Download PDF</a>}
+    <div className="container auth-shell">
+      <div className="card auth-card verify-card cert-card">
+        <Badge tone="certificate">Verified certificate</Badge>
+        <div className="auth-head">
+          <h1 className="h2">{cert.learnerName}</h1>
+          <p>
+            completed <Link href={`/courses/${cert.courseSlug}`}>{cert.courseTitle}</Link> by {cert.instructorName}
+          </p>
+        </div>
+        <dl className="summary small">
+          <dt>Issued</dt>
+          <dd>{new Date(cert.issuedAt).toLocaleDateString('en-IN', { dateStyle: 'long' })}</dd>
+          <dt>Code</dt>
+          <dd>{cert.verifyCode}</dd>
+        </dl>
+        {cert.fileUrl && <a className="btn btn-block" href={cert.fileUrl}>Download PDF</a>}
+      </div>
     </div>
   );
 }
